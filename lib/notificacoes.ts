@@ -1,39 +1,22 @@
 ﻿import "server-only";
 import { prisma } from "@/lib/prisma";
-import { enviarEmail } from "@/lib/email";
-import { enviarWhatsapp } from "@/lib/whatsapp";
 
 type TipoEvento = "NOVA_CANDIDATURA" | "MUDANCA_STATUS" | "VAGA_COMPATIVEL";
 
 const TEMPLATES: Record<TipoEvento, (dados: Record<string, string>) => { titulo: string; mensagem: string }> = {
   NOVA_CANDIDATURA: (d) => ({
     titulo: "Nova candidatura recebida",
-    mensagem: `Você se candidatou para ${d.tituloVaga}${d.empresa ? " em " + d.empresa : ""}.`,
+    mensagem: `Voce se candidatou para ${d.tituloVaga}${d.empresa ? " em " + d.empresa : ""}.`,
   }),
   MUDANCA_STATUS: (d) => ({
     titulo: "Status da candidatura atualizado",
-    mensagem: `Sua candidatura para ${d.tituloVaga} agora está: ${d.status}.`,
+    mensagem: `Sua candidatura para ${d.tituloVaga} agora esta: ${d.status}.`,
   }),
   VAGA_COMPATIVEL: (d) => ({
-    titulo: "Nova vaga compatível com seu perfil",
-    mensagem: `${d.tituloVaga} em ${d.empresa} tem ${d.score}% de compatibilidade com você.`,
+    titulo: "Nova vaga compativel com seu perfil",
+    mensagem: `${d.tituloVaga} em ${d.empresa} tem ${d.score}% de compatibilidade com voce.`,
   }),
 };
-
-function montarHtml(titulo: string, mensagem: string) {
-  return `
-    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
-      <div style="background: #000; padding: 16px; border-radius: 8px; margin-bottom: 24px;">
-        <span style="color: #FFE500; font-weight: bold; font-size: 18px;">Vagas na Rede</span>
-      </div>
-      <h2 style="color: #111; margin-bottom: 8px;">${titulo}</h2>
-      <p style="color: #444; line-height: 1.5;">${mensagem}</p>
-      <a href="https://vagasnarede.com.br/candidato" style="display: inline-block; margin-top: 16px; background: #FFE500; color: #000; padding: 12px 24px; border-radius: 999px; text-decoration: none; font-weight: bold;">
-        Ver no painel
-      </a>
-    </div>
-  `;
-}
 
 export async function criarNotificacao(
   candidatoId: string,
@@ -43,28 +26,7 @@ export async function criarNotificacao(
 ) {
   const { titulo, mensagem } = TEMPLATES[tipo](dados);
 
-  const notificacao = await prisma.notificacao.create({
+  return prisma.notificacao.create({
     data: { candidatoId, canal, titulo, mensagem },
   });
-
-  const candidato = await prisma.candidato.findUnique({
-    where: { id: candidatoId },
-    include: { usuario: true },
-  });
-  if (!candidato) return notificacao;
-
-  if (canal === "EMAIL" && candidato.usuario?.email) {
-    await enviarEmail(candidato.usuario.email, titulo, montarHtml(titulo, mensagem));
-  }
-
-  if (candidato.pushSubscription) {
-    const { enviarPush } = await import("@/lib/push");
-    await enviarPush(candidato.pushSubscription, titulo, mensagem);
-  }
-
-  if (candidato.telefone) {
-    await enviarWhatsapp(candidato.telefone, `*${titulo}*\n${mensagem}`);
-  }
-
-  return notificacao;
 }

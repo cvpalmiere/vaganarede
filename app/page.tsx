@@ -255,7 +255,6 @@ export default function LandingPage() {
                   <p className="mb-4 leading-7">O que você pode fazer:</p>
                   <ul className="flex flex-col gap-3 text-sm">
                     <li className="flex items-center gap-2"><span className="text-electric-yellow font-bold">✓</span> Cadastro via Validação de CNPJ</li>
-                    <li className="flex items-center gap-2"><span className="text-electric-yellow font-bold">✓</span> Pagamento via Stripe</li>
                     <li className="flex items-center gap-2"><span className="text-electric-yellow font-bold">✓</span> Acesso mediante aprovação</li>
                     <li className="flex items-center gap-2"><span className="text-electric-yellow font-bold">✓</span> Publicar e detalhar Vagas</li>
                     <li className="flex items-center gap-2"><span className="text-electric-yellow font-bold">✓</span> Triagem de currículos e candidaturas</li>

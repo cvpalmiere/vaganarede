@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
 import { Logo } from "@/components/logo";
 
 const ROTA_POR_TIPO: Record<string, string> = {
   CANDIDATO: "/candidato",
-  EMPRESA: "/empresa/vagas",
+  EMPRESA: "/empresa",
   EMPRESA_RH: "/rh",
   ADMIN: "/admin",
 };
@@ -41,7 +40,7 @@ export default function LoginPage() {
 
       router.push(ROTA_POR_TIPO[dados.tipo] ?? "/");
       router.refresh();
-    } catch (err) {
+    } catch {
       setErro("Erro de conexao ao tentar entrar.");
       setCarregando(false);
     }
@@ -89,17 +88,10 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <Link
-          href={"https://wa.me/" + process.env.NEXT_PUBLIC_WHATSAPP_NUMBER}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-6 flex items-center justify-center gap-2 text-sm text-gray-400 hover:text-electric-yellow transition"
-        >
-          <MessageCircle className="w-4 h-4" />
-          Ainda não tem conta? Fale com a gente
+        <Link href="/cadastro" className="mt-6 flex items-center justify-center text-sm text-gray-400 hover:text-electric-yellow transition">
+          Ainda nao tem conta? Cadastre-se
         </Link>
       </div>
     </div>
   );
 }
-
