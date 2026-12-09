@@ -1,14 +1,12 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hashDocumento, encryptDocumento } from "@/lib/crypto";
 import { validarCnpj } from "@/lib/cnpj";
 
-async function empresaRhAtiva(usuarioId: string) {
-  const empresaRh = await prisma.empresaRh.findUnique({
-    where: { usuarioId },
-  });
+async function empresaRhAprovada(usuarioId: string) {
+  const empresaRh = await prisma.empresaRh.findUnique({ where: { usuarioId } });
   if (!empresaRh || !empresaRh.aprovado) return null;
   return empresaRh;
 }
@@ -19,8 +17,8 @@ export async function GET() {
     return NextResponse.json({ erro: "Nao autorizado" }, { status: 401 });
   }
 
-  const empresaRh = await empresaRhAtiva(usuario.id);
-  if (!empresaRh) return NextResponse.json({ erro: "Cadastro pendente de aprovacao" }, { status: 403 });
+  const empresaRh = await empresaRhAprovada(usuario.id);
+  if (!empresaRh) return NextResponse.json({ erro: "Cadastro ainda nao aprovado" }, { status: 403 });
 
   const empresasCliente = await prisma.empresa.findMany({
     where: { empresaRhId: empresaRh.id },
@@ -34,7 +32,6 @@ export async function GET() {
 const schema = z.object({
   razaoSocial: z.string().min(2),
   cnpj: z.string().min(14),
-  telefone: z.string().min(10),
   cidade: z.string().min(2),
 });
 
@@ -44,8 +41,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ erro: "Nao autorizado" }, { status: 401 });
   }
 
-  const empresaRh = await empresaRhAtiva(usuario.id);
-  if (!empresaRh) return NextResponse.json({ erro: "Cadastro pendente de aprovacao" }, { status: 403 });
+  const empresaRh = await empresaRhAprovada(usuario.id);
+  if (!empresaRh) return NextResponse.json({ erro: "Cadastro ainda nao aprovado" }, { status: 403 });
 
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
@@ -62,9 +59,9 @@ export async function POST(request: Request) {
         razaoSocial: parsed.data.razaoSocial,
         cnpjHash: hashDocumento(parsed.data.cnpj),
         cnpjCriptografado: encryptDocumento(parsed.data.cnpj),
-        telefone: parsed.data.telefone,
         cidade: parsed.data.cidade,
         empresaRhId: empresaRh.id,
+        aprovado: true,
       },
     });
     return NextResponse.json({ ok: true, empresaCliente });

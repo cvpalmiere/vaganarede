@@ -17,7 +17,6 @@ export function AdminNav() {
 
   const itens = [
     { href: "/admin", label: "Painel", icon: LayoutDashboard },
-    { href: "/admin/assinaturas", label: "Assinaturas", icon: CreditCard },
     { href: "/admin/empresas", label: "Empresas", icon: Building2 },
     { href: "/admin/usuarios", label: "Usuarios", icon: Users },
   ];

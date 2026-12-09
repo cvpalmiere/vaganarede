@@ -1,0 +1,45 @@
+﻿name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-e-testes:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+      DOCUMENT_HASH_SALT: ${{ secrets.DOCUMENT_HASH_SALT }}
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      E2E_BYPASS_KEY: ${{ secrets.E2E_BYPASS_KEY }}
+      SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+      SEED_ADMIN_SENHA: ${{ secrets.SEED_ADMIN_SENHA }}
+      SEED_CANDIDATO_EMAIL: ${{ secrets.SEED_CANDIDATO_EMAIL }}
+      SEED_CANDIDATO_SENHA: ${{ secrets.SEED_CANDIDATO_SENHA }}
+      SEED_CANDIDATO_CPF: ${{ secrets.SEED_CANDIDATO_CPF }}
+      SEED_EMPRESA_EMAIL: ${{ secrets.SEED_EMPRESA_EMAIL }}
+      SEED_EMPRESA_SENHA: ${{ secrets.SEED_EMPRESA_SENHA }}
+      SEED_EMPRESA_CNPJ: ${{ secrets.SEED_EMPRESA_CNPJ }}
+      SEED_EMPRESA_RH_EMAIL: ${{ secrets.SEED_EMPRESA_RH_EMAIL }}
+      SEED_EMPRESA_RH_SENHA: ${{ secrets.SEED_EMPRESA_RH_SENHA }}
+      SEED_EMPRESA_RH_CNPJ: ${{ secrets.SEED_EMPRESA_RH_CNPJ }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx tsx scripts/seed-contas.ts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run start &
+      - run: npx wait-on http://localhost:3000 --timeout 60000
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-report, path: playwright-report/, retention-days: 7 }

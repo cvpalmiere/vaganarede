@@ -1,0 +1,4 @@
+﻿ALTER TABLE "empresas" DROP COLUMN IF EXISTS "telefone";
+DROP TABLE IF EXISTS "assinaturas" CASCADE;
+DROP TYPE IF EXISTS "PlanoTipo";
+DROP TYPE IF EXISTS "StatusPagamento";

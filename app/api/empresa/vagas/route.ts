@@ -42,10 +42,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ erro: "Dados invalidos", detalhes: parsed.error.flatten() }, { status: 400 });
   }
 
-  const empresa = await prisma.empresa.findUnique({
-    where: { usuarioId: usuario.id },
-    include: { assinatura: true },
-  });
+  const empresa = await prisma.empresa.findUnique({ where: { usuarioId: usuario.id } });
   if (!empresa) return NextResponse.json({ erro: "Empresa nao encontrada" }, { status: 404 });
 
   if (!empresa.aprovado) {
@@ -88,3 +85,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ ok: true, vaga });
 }
+
+

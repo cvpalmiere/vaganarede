@@ -1,6 +1,7 @@
 ﻿import "server-only";
 
-// geocodificacao gratuita via Nominatim (OpenStreetMap) - respeita o limite de uso deles com User-Agent identificado
+// geocodificacao gratuita via Nominatim (OpenStreetMap) - timeout curto de proposito:
+// se o servico externo demorar, a vaga ainda e criada (so sem coordenada), nunca trava o cadastro
 export async function geocodificarCidade(cidade: string): Promise<{ latitude: number; longitude: number } | null> {
   if (!cidade || cidade.trim().length < 2) return null;
 
@@ -11,6 +12,7 @@ export async function geocodificarCidade(cidade: string): Promise<{ latitude: nu
 
     const resposta = await fetch(url, {
       headers: { "User-Agent": "VagasNaRede/1.0 (contato via vagasnarede.com.br)" },
+      signal: AbortSignal.timeout(5000),
     });
     if (!resposta.ok) return null;
 

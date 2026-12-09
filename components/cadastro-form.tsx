@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { UserCircle, Building2, Network, ArrowRight } from "lucide-react";
-import { formatarCnpj, formatarCpf, formatarTelefone } from "@/lib/mascaras";
+import { formatarCnpj, formatarCpf } from "@/lib/mascaras";
 
 type TipoUsuario = "CANDIDATO" | "EMPRESA" | "EMPRESA_RH";
 
 const ROTA_APOS_CADASTRO: Record<TipoUsuario, string> = {
   CANDIDATO: "/candidato",
-  EMPRESA: "/empresa/pendente-aprovacao",
-  EMPRESA_RH: "/rh/pendente-aprovacao",
+  EMPRESA: "/pendente-aprovacao",
+  EMPRESA_RH: "/pendente-aprovacao",
 };
 
 export function CadastroForm() {
@@ -20,8 +20,29 @@ export function CadastroForm() {
   const [etapa, setEtapa] = useState<1 | 2>(searchParams.get("tipo") ? 2 : 1);
   const [tipo, setTipo] = useState<TipoUsuario>((searchParams.get("tipo") as TipoUsuario) || "CANDIDATO");
 
+  const [nomeEmpresa, setNomeEmpresa] = useState("");
+  const [cidadeEmpresa, setCidadeEmpresa] = useState("");
+  const [consultandoCnpj, setConsultandoCnpj] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
+
+  async function aoDigitarCnpj(valorFormatado: string) {
+    const digitos = valorFormatado.replace(/\D/g, "");
+    if (digitos.length !== 14) return;
+
+    setConsultandoCnpj(true);
+    try {
+      const resposta = await fetch(`/api/cnpj/${digitos}`);
+      if (resposta.ok) {
+        const dados = await resposta.json();
+        setNomeEmpresa(dados.razaoSocial);
+        setCidadeEmpresa(dados.cidade);
+      }
+    } finally {
+      setConsultandoCnpj(false);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,9 +52,6 @@ export function CadastroForm() {
     const formData = new FormData(e.currentTarget);
     const dados = Object.fromEntries(formData.entries());
     dados.tipo = tipo;
-    
-    // CORREÇÃO: Força a conversão do checkbox para string "true" ou "false" para o Zod não falhar silenciosamente
-    dados.aceiteTermos = formData.get("aceiteTermos") ? "true" : "false";
 
     try {
       const res = await fetch("/api/auth/signup", {
@@ -47,8 +65,6 @@ export function CadastroForm() {
         throw new Error(errData.erro || "Erro ao criar conta");
       }
 
-      // login automatico com retry - se o Supabase estiver limitando por rajada de requisicoes,
-      // espera um pouco e tenta mais uma vez antes de desistir e mandar pro login manual
       async function tentarLogin(tentativa: number): Promise<Response> {
         const resposta = await fetch("/api/auth/login", {
           method: "POST",
@@ -90,7 +106,7 @@ export function CadastroForm() {
           <button onClick={() => { setTipo("CANDIDATO"); setEtapa(2); }} className="w-full flex items-center justify-between p-5 border border-white/10 rounded-2xl hover:border-yellow-400 transition bg-[#18181b] shadow-sm text-left group">
             <div className="flex items-center gap-4">
               <div className="bg-black text-electric-yellow p-3 rounded-xl border border-white/10"><UserCircle className="w-6 h-6" /></div>
-              <div><p className="font-bold text-white group-hover:text-yellow-300 transition">Sou Estudante</p><p className="text-sm text-zinc-400">Quero buscar vagas e cadastrar meu currículo.</p></div>
+              <div><p className="font-bold text-white group-hover:text-yellow-300 transition">Sou Candidato</p><p className="text-sm text-zinc-400">Quero buscar vagas e cadastrar meu currículo.</p></div>
             </div>
             <ArrowRight className="w-5 h-5 text-zinc-500 group-hover:text-yellow-300 transition" />
           </button>
@@ -122,15 +138,35 @@ export function CadastroForm() {
       </button>
 
       <h2 className="text-2xl font-bold mb-6 text-white">
-        {tipo === "CANDIDATO" ? "Cadastro de Estudante" : "Cadastro Corporativo"}
+        {tipo === "CANDIDATO" ? "Cadastro de Candidato" : "Cadastro Corporativo"}
       </h2>
 
       {erro && <p className="mb-4 text-sm text-red-400 bg-red-950/50 p-3 rounded-lg border border-red-800">{erro}</p>}
 
       <form onSubmit={onSubmit} className="space-y-4">
+        {tipo !== "CANDIDATO" && (
+          <div>
+            <label className="block text-sm font-medium mb-1 text-zinc-300">CNPJ</label>
+            <input
+              name="cnpj"
+              type="text"
+              required
+              maxLength={18}
+              placeholder="00.000.000/0000-00"
+              onChange={(e) => { e.target.value = formatarCnpj(e.target.value); aoDigitarCnpj(e.target.value); }}
+              className="w-full p-3 bg-black/40 border border-white/15 rounded-xl text-white focus:border-yellow-400 focus:outline-none"
+            />
+            {consultandoCnpj && <p className="text-xs text-zinc-400 mt-1">Buscando dados na Receita...</p>}
+          </div>
+        )}
+
         <div>
           <label className="block text-sm font-medium mb-1 text-zinc-300">Nome {tipo === "CANDIDATO" ? "Completo" : "da Empresa"}</label>
-          <input name="nome" type="text" required className="w-full p-3 bg-black/40 border border-white/15 rounded-xl text-white focus:border-yellow-400 focus:outline-none" />
+          {tipo === "CANDIDATO" ? (
+            <input name="nome" type="text" required className="w-full p-3 bg-black/40 border border-white/15 rounded-xl text-white focus:border-yellow-400 focus:outline-none" />
+          ) : (
+            <input name="nome" type="text" required value={nomeEmpresa} onChange={(e) => setNomeEmpresa(e.target.value)} className="w-full p-3 bg-black/40 border border-white/15 rounded-xl text-white focus:border-yellow-400 focus:outline-none" />
+          )}
         </div>
 
         <div>
@@ -175,35 +211,10 @@ export function CadastroForm() {
         )}
 
         {tipo !== "CANDIDATO" && (
-          <>
-            <div>
-              <label className="block text-sm font-medium mb-1 text-zinc-300">CNPJ</label>
-              <input
-                name="cnpj"
-                type="text"
-                required
-                maxLength={18}
-                placeholder="00.000.000/0000-00"
-                onChange={(e) => { e.target.value = formatarCnpj(e.target.value); }}
-                className="w-full p-3 bg-black/40 border border-white/15 rounded-xl text-white focus:border-yellow-400 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1 text-zinc-300">Telefone / WhatsApp</label>
-              <input
-                name="telefone"
-                type="text"
-                required
-                placeholder="(00) 00000-0000"
-                onChange={(e) => { e.target.value = formatarTelefone(e.target.value); }}
-                className="w-full p-3 bg-black/40 border border-white/15 rounded-xl text-white focus:border-yellow-400 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1 text-zinc-300">Cidade Sede</label>
-              <input name="cidade" type="text" required className="w-full p-3 bg-black/40 border border-white/15 rounded-xl text-white focus:border-yellow-400 focus:outline-none" />
-            </div>
-          </>
+          <div>
+            <label className="block text-sm font-medium mb-1 text-zinc-300">Cidade Sede</label>
+            <input name="cidade" type="text" required value={cidadeEmpresa} onChange={(e) => setCidadeEmpresa(e.target.value)} className="w-full p-3 bg-black/40 border border-white/15 rounded-xl text-white focus:border-yellow-400 focus:outline-none" />
+          </div>
         )}
 
         <label className="flex items-start gap-2 text-sm text-zinc-400">
@@ -223,3 +234,6 @@ export function CadastroForm() {
     </div>
   );
 }
+
+
+

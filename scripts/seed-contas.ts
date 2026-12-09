@@ -1,19 +1,16 @@
-﻿// USO EXCLUSIVO EM DEV - cria/atualiza as contas de teste (Admin, Empresa, Empresa RH) direto no banco,
-// ja aprovadas e com assinatura ATIVO, sem passar pelo fluxo manual de aprovacao do Admin nem pelo checkout real do Stripe.
-// Idempotente: pode rodar quantas vezes quiser.
+﻿// USO EXCLUSIVO EM DEV - cria/atualiza as 4 contas de teste (Admin, Candidato, Empresa, Empresa RH),
+// Empresa e Empresa RH ja nascem aprovadas. Idempotente: pode rodar quantas vezes quiser.
 import { createClient } from "@supabase/supabase-js";
 import ws from "ws";
 import { prisma } from "../lib/prisma";
 import { hashDocumento, encryptDocumento } from "../lib/crypto";
 import { validarCnpj } from "../lib/cnpj";
+import { validarCpf } from "../lib/cpf";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  {
-    auth: { autoRefreshToken: false, persistSession: false },
-    realtime: { transport: ws as unknown as never },
-  }
+  { auth: { autoRefreshToken: false, persistSession: false }, realtime: { transport: ws as unknown as never } }
 );
 
 async function criarOuPegarUsuarioAuth(email: string, senha: string, tipo: string) {
@@ -22,10 +19,7 @@ async function criarOuPegarUsuarioAuth(email: string, senha: string, tipo: strin
   if (jaExiste) return jaExiste.id;
 
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
-    email,
-    password: senha,
-    email_confirm: true,
-    app_metadata: { tipo_usuario: tipo },
+    email, password: senha, email_confirm: true, app_metadata: { tipo_usuario: tipo },
   });
   if (error || !data.user) throw new Error("Falha ao criar usuario auth: " + email + " - " + error?.message);
   return data.user.id;
@@ -37,12 +31,39 @@ async function seedAdmin() {
   const usuarioId = await criarOuPegarUsuarioAuth(email, senha, "ADMIN");
 
   await prisma.usuario.upsert({
-    where: { id: usuarioId },
-    update: { tipo: "ADMIN" },
-    create: { id: usuarioId, email, tipo: "ADMIN" },
+    where: { id: usuarioId }, update: { tipo: "ADMIN" }, create: { id: usuarioId, email, tipo: "ADMIN" },
+  });
+  console.log("Admin pronto:", email);
+}
+
+async function seedCandidato() {
+  const email = process.env.SEED_CANDIDATO_EMAIL!;
+  const senha = process.env.SEED_CANDIDATO_SENHA!;
+  const cpf = process.env.SEED_CANDIDATO_CPF!;
+
+  if (!validarCpf(cpf)) throw new Error("SEED_CANDIDATO_CPF invalido: " + cpf);
+
+  const usuarioId = await criarOuPegarUsuarioAuth(email, senha, "CANDIDATO");
+
+  await prisma.usuario.upsert({
+    where: { id: usuarioId }, update: { tipo: "CANDIDATO" }, create: { id: usuarioId, email, tipo: "CANDIDATO" },
   });
 
-  console.log("Admin pronto:", email);
+  await prisma.candidato.upsert({
+    where: { usuarioId },
+    update: {},
+    create: {
+      usuarioId,
+      nomeCompleto: "Candidato Teste Seed",
+      cpfHash: hashDocumento(cpf),
+      cpfCriptografado: encryptDocumento(cpf),
+      telefone: "61988887777",
+      cidade: "Brasilia",
+      latitude: 0,
+      longitude: 0,
+    },
+  });
+  console.log("Candidato de teste pronto:", email);
 }
 
 async function seedEmpresa() {
@@ -55,12 +76,10 @@ async function seedEmpresa() {
   const usuarioId = await criarOuPegarUsuarioAuth(email, senha, "EMPRESA");
 
   await prisma.usuario.upsert({
-    where: { id: usuarioId },
-    update: { tipo: "EMPRESA" },
-    create: { id: usuarioId, email, tipo: "EMPRESA" },
+    where: { id: usuarioId }, update: { tipo: "EMPRESA" }, create: { id: usuarioId, email, tipo: "EMPRESA" },
   });
 
-  const empresa = await prisma.empresa.upsert({
+  await prisma.empresa.upsert({
     where: { usuarioId },
     update: { aprovado: true },
     create: {
@@ -68,18 +87,10 @@ async function seedEmpresa() {
       razaoSocial: "Empresa Teste LTDA",
       cnpjHash: hashDocumento(cnpj),
       cnpjCriptografado: encryptDocumento(cnpj),
-      telefone: "61999999999",
       cidade: "Brasilia",
       aprovado: true,
     },
   });
-
-  await prisma.assinatura.upsert({
-    where: { empresaId: empresa.id },
-    update: { status: "ATIVO" },
-    create: { empresaId: empresa.id, plano: "EMPRESA", status: "ATIVO", inicioEm: new Date() },
-  });
-
   console.log("Empresa de teste pronta:", email);
 }
 
@@ -93,12 +104,10 @@ async function seedEmpresaRh() {
   const usuarioId = await criarOuPegarUsuarioAuth(email, senha, "EMPRESA_RH");
 
   await prisma.usuario.upsert({
-    where: { id: usuarioId },
-    update: { tipo: "EMPRESA_RH" },
-    create: { id: usuarioId, email, tipo: "EMPRESA_RH" },
+    where: { id: usuarioId }, update: { tipo: "EMPRESA_RH" }, create: { id: usuarioId, email, tipo: "EMPRESA_RH" },
   });
 
-  const empresaRh = await prisma.empresaRh.upsert({
+  await prisma.empresaRh.upsert({
     where: { usuarioId },
     update: { aprovado: true },
     create: {
@@ -109,26 +118,15 @@ async function seedEmpresaRh() {
       aprovado: true,
     },
   });
-
-  await prisma.assinatura.upsert({
-    where: { empresaRhId: empresaRh.id },
-    update: { status: "ATIVO" },
-    create: { empresaRhId: empresaRh.id, plano: "EMPRESA_RH", status: "ATIVO", inicioEm: new Date() },
-  });
-
   console.log("Empresa de RH de teste pronta:", email);
 }
 
 async function main() {
   await seedAdmin();
+  await seedCandidato();
   await seedEmpresa();
   await seedEmpresaRh();
   console.log("Seed concluido.");
 }
 
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

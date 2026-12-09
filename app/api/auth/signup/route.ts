@@ -33,7 +33,6 @@ const empresaSchema = baseSchema.extend({
     .transform(normalizarCnpj)
     .refine((v) => v.length === 14, { message: "CNPJ precisa ter 14 digitos" })
     .refine(validarCnpj, { message: "CNPJ invalido" }),
-  telefone: z.string().min(10),
   cidade: z.string().min(2),
 });
 
@@ -104,7 +103,6 @@ export async function POST(request: Request) {
             razaoSocial: dados.nome,
             cnpjHash,
             cnpjCriptografado,
-            telefone: dados.telefone,
             cidade: dados.cidade,
             aprovado: false,
           },
@@ -129,7 +127,6 @@ export async function POST(request: Request) {
     });
   } catch (dbError) {
     await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
-
     const isConflito = dbError instanceof Prisma.PrismaClientKnownRequestError && dbError.code === "P2002";
 
     return NextResponse.json(

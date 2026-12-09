@@ -8,6 +8,7 @@ datasource db {
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
+
 // ---------- ENUMS ----------
 
 enum TipoUsuario {
@@ -72,18 +73,6 @@ enum StatusCandidatura {
   REJEITADA
 }
 
-enum PlanoTipo {
-  EMPRESA
-  EMPRESA_RH
-}
-
-enum StatusPagamento {
-  ATIVO
-  PENDENTE
-  CANCELADO
-  INADIMPLENTE
-}
-
 enum CanalNotificacao {
   PUSH
   WHATSAPP
@@ -94,10 +83,10 @@ enum CanalNotificacao {
 
 // espelha o auth.users do Supabase - id deve ser o mesmo uuid gerado no Supabase Auth
 model Usuario {
-  id        String      @id @db.Uuid
-  email     String      @unique
-  tipo      TipoUsuario
-  criadoEm  DateTime    @default(now())
+  id                  String      @id @db.Uuid
+  email               String      @unique
+  tipo                TipoUsuario
+  criadoEm            DateTime    @default(now())
   consentimentoLgpdEm DateTime?
 
   candidato Candidato?
@@ -148,17 +137,17 @@ model Candidato {
 }
 
 model DocumentoCandidato {
-  id            String          @id @default(uuid()) @db.Uuid
-  candidatoId   String          @db.Uuid
-  candidato     Candidato       @relation(fields: [candidatoId], references: [id], onDelete: Cascade)
+  id           String          @id @default(uuid()) @db.Uuid
+  candidatoId  String          @db.Uuid
+  candidato    Candidato       @relation(fields: [candidatoId], references: [id], onDelete: Cascade)
 
-  tipo          String
+  tipo         String
   // caminho no Supabase Storage, nunca a URL publica direta de dado sensivel
-  storagePath   String
-  status        StatusDocumento @default(PENDENTE)
-  verificadoEm  DateTime?
+  storagePath  String
+  status       StatusDocumento @default(PENDENTE)
+  verificadoEm DateTime?
 
-  criadoEm      DateTime        @default(now())
+  criadoEm     DateTime        @default(now())
 
   @@map("documentos_candidato")
 }
@@ -166,8 +155,8 @@ model DocumentoCandidato {
 // ---------- SKILLS (compartilhadas entre candidato e vaga) ----------
 
 model Skill {
-  id         String          @id @default(uuid()) @db.Uuid
-  nome       String          @unique
+  id         String           @id @default(uuid()) @db.Uuid
+  nome       String           @unique
 
   candidatos CandidatoSkill[]
   vagas      VagaSkill[]
@@ -190,26 +179,24 @@ model CandidatoSkill {
 // ---------- EMPRESA ----------
 
 model Empresa {
-  id                String           @id @default(uuid()) @db.Uuid
-  usuarioId         String?          @unique @db.Uuid
-  usuario           Usuario?         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  id                String     @id @default(uuid()) @db.Uuid
+  usuarioId         String?    @unique @db.Uuid
+  usuario           Usuario?   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   razaoSocial       String
-  cnpjHash          String           @unique
+  cnpjHash          String     @unique
   cnpjCriptografado String
-  cnpjVerificado    Boolean          @default(false)
-  aprovado          Boolean          @default(false)
-  telefone          String
+  cnpjVerificado    Boolean    @default(false)
+  aprovado          Boolean    @default(false)
   cidade            String
 
   // preenchido quando a empresa e gerenciada por uma Empresa de RH
-  empresaRhId       String?          @db.Uuid
-  empresaRh         EmpresaRh?       @relation(fields: [empresaRhId], references: [id])
+  empresaRhId       String?    @db.Uuid
+  empresaRh         EmpresaRh? @relation(fields: [empresaRhId], references: [id])
 
-  assinatura        Assinatura?
   vagas             Vaga[]
 
-  criadoEm          DateTime         @default(now())
+  criadoEm          DateTime   @default(now())
 
   @@map("empresas")
 }
@@ -227,42 +214,18 @@ model EmpresaRh {
   aprovado          Boolean   @default(false)
 
   empresasCliente   Empresa[]
-  assinatura        Assinatura?
 
   criadoEm          DateTime  @default(now())
 
   @@map("empresas_rh")
 }
 
-// ---------- ASSINATURA (paywall) ----------
-
-model Assinatura {
-  id                  String          @id @default(uuid()) @db.Uuid
-
-  empresaId           String?         @unique @db.Uuid
-  empresa             Empresa?        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  empresaRhId         String?         @unique @db.Uuid
-  empresaRh           EmpresaRh?      @relation(fields: [empresaRhId], references: [id], onDelete: Cascade)
-
-  plano               PlanoTipo
-  status              StatusPagamento @default(PENDENTE)
-  gatewayClienteId    String?
-  gatewayAssinaturaId String?
-  inicioEm            DateTime?
-  fimEm               DateTime?
-
-  criadoEm            DateTime        @default(now())
-  atualizadoEm        DateTime        @updatedAt
-
-  @@map("assinaturas")
-}
-
 // ---------- VAGA ----------
 
 model Vaga {
-  id            String         @id @default(uuid()) @db.Uuid
-  empresaId     String         @db.Uuid
-  empresa       Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  id            String                 @id @default(uuid()) @db.Uuid
+  empresaId     String                 @db.Uuid
+  empresa       Empresa                @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   titulo        String
   descricao     String
@@ -273,14 +236,14 @@ model Vaga {
   cidade        String
   latitude      Float
   longitude     Float
-  status        StatusVaga     @default(ATIVA)
+  status        StatusVaga             @default(ATIVA)
 
   skills        VagaSkill[]
   candidaturas  Candidatura[]
   matches       MatchCompatibilidade[]
 
-  criadoEm      DateTime       @default(now())
-  atualizadoEm  DateTime       @updatedAt
+  criadoEm      DateTime               @default(now())
+  atualizadoEm  DateTime               @updatedAt
 
   @@map("vagas")
 }
@@ -300,15 +263,15 @@ model VagaSkill {
 // ---------- MATCH E CANDIDATURA ----------
 
 model MatchCompatibilidade {
-  id           String    @id @default(uuid()) @db.Uuid
-  candidatoId  String    @db.Uuid
-  candidato    Candidato @relation(fields: [candidatoId], references: [id], onDelete: Cascade)
-  vagaId       String    @db.Uuid
-  vaga         Vaga      @relation(fields: [vagaId], references: [id], onDelete: Cascade)
+  id          String    @id @default(uuid()) @db.Uuid
+  candidatoId String    @db.Uuid
+  candidato   Candidato @relation(fields: [candidatoId], references: [id], onDelete: Cascade)
+  vagaId      String    @db.Uuid
+  vaga        Vaga      @relation(fields: [vagaId], references: [id], onDelete: Cascade)
 
-  score        Int
-  distanciaKm  Float?
-  calculadoEm  DateTime  @default(now())
+  score       Int
+  distanciaKm Float?
+  calculadoEm DateTime  @default(now())
 
   @@unique([candidatoId, vagaId])
   @@map("matches_compatibilidade")

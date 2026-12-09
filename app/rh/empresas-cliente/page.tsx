@@ -12,7 +12,7 @@ type EmpresaCliente = {
 
 export default function EmpresasCliente() {
   const [empresas, setEmpresas] = useState<EmpresaCliente[]>([]);
-  const [form, setForm] = useState({ razaoSocial: "", cnpj: "", telefone: "", cidade: "" });
+  const [form, setForm] = useState({ razaoSocial: "", cnpj: "", cidade: "" });
   const [mostrarForm, setMostrarForm] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
@@ -43,7 +43,7 @@ export default function EmpresasCliente() {
       return;
     }
 
-    setForm({ razaoSocial: "", cnpj: "", telefone: "", cidade: "" });
+    setForm({ razaoSocial: "", cnpj: "", cidade: "" });
     setMostrarForm(false);
     carregar();
   }
@@ -69,11 +69,6 @@ export default function EmpresasCliente() {
           <div>
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">CNPJ</label>
             <input required value={form.cnpj} onChange={(e) => setForm({ ...form, cnpj: e.target.value })} placeholder="Somente números"
-              className="w-full mt-1 bg-white border border-gray-200 px-4 py-3 rounded-lg focus:outline-none focus:border-electric-yellow" />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Telefone</label>
-            <input required value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })}
               className="w-full mt-1 bg-white border border-gray-200 px-4 py-3 rounded-lg focus:outline-none focus:border-electric-yellow" />
           </div>
           <div>

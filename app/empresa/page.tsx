@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+﻿import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
@@ -41,12 +41,12 @@ export default async function EmpresaDashboard() {
   if (!empresa) {
     return (
       <div className="p-6 text-center text-gray-500">
-        <p>Perfil de empresa não encontrado.</p>
+        <p>Perfil de empresa nÃ£o encontrado.</p>
       </div>
     );
   }
 
-  // Cálculos de Métricas
+  // CÃ¡lculos de MÃ©tricas
   const totalVagas = empresa.vagas.length;
   const vagasAtivas = empresa.vagas.filter(v => v.status === "ATIVA").length;
   const totalCandidaturas = empresa.vagas.reduce((acc, vaga) => acc + vaga.candidaturas.length, 0);
@@ -58,11 +58,11 @@ export default async function EmpresaDashboard() {
 
   return (
     <div className="space-y-8">
-      {/* Cabeçalho de Boas-vindas */}
+      {/* CabeÃ§alho de Boas-vindas */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-deep-black mb-1">Olá, {empresa.razaoSocial} 👋</h1>
-          <p className="text-gray-500">Aqui está o resumo do seu recrutamento hoje.</p>
+          <h1 className="text-3xl font-bold text-deep-black mb-1">OlÃ¡, {empresa.razaoSocial} ðŸ‘‹</h1>
+          <p className="text-gray-500">Aqui estÃ¡ o resumo do seu recrutamento hoje.</p>
         </div>
         <div className="flex gap-3">
           <Link 
@@ -82,7 +82,7 @@ export default async function EmpresaDashboard() {
         </div>
       </div>
 
-      {/* Cards de Métricas Principais */}
+      {/* Cards de MÃ©tricas Principais */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-deep-black rounded-card p-6 text-white shadow-sm">
           <Briefcase className="w-6 h-6 text-electric-yellow mb-4" />
@@ -93,7 +93,7 @@ export default async function EmpresaDashboard() {
         <div className="glass rounded-card p-6 border border-white shadow-sm">
           <BarChart3 className="w-6 h-6 text-gray-600 mb-4" />
           <p className="text-3xl font-bold text-deep-black">{totalVagas}</p>
-          <p className="text-sm text-gray-500 mt-1">Total Publicado (Histórico)</p>
+          <p className="text-sm text-gray-500 mt-1">Total Publicado (HistÃ³rico)</p>
         </div>
 
         <div className="glass rounded-card p-6 border border-white shadow-sm">
@@ -105,7 +105,7 @@ export default async function EmpresaDashboard() {
         <div className="glass rounded-card p-6 border border-white shadow-sm">
           <Clock className="w-6 h-6 text-gray-600 mb-4" />
           <p className="text-3xl font-bold text-deep-black">{candidaturasEmAnalise}</p>
-          <p className="text-sm text-gray-500 mt-1">Currículos em Análise</p>
+          <p className="text-sm text-gray-500 mt-1">CurrÃ­culos em AnÃ¡lise</p>
         </div>
       </div>
 
@@ -124,7 +124,7 @@ export default async function EmpresaDashboard() {
 
           {vagasRecentes.length === 0 ? (
             <div className="bg-gray-50/50 rounded-lg p-8 text-center border border-gray-100 border-dashed">
-              <p className="text-gray-500 text-sm mb-4">Ainda não publicou nenhuma vaga.</p>
+              <p className="text-gray-500 text-sm mb-4">Ainda nÃ£o publicou nenhuma vaga.</p>
               <Link 
                 href="/empresa/vagas/nova" 
                 className="inline-flex bg-deep-black text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-800 transition-colors text-sm"
@@ -146,9 +146,9 @@ export default async function EmpresaDashboard() {
                       }`}>
                         {vaga.status}
                       </span>
-                      <span>•</span>
+                      <span>â€¢</span>
                       <span>{vaga.modelo}</span>
-                      <span>•</span>
+                      <span>â€¢</span>
                       <span>{vaga.nivel}</span>
                     </div>
                   </div>
@@ -175,7 +175,7 @@ export default async function EmpresaDashboard() {
           <div className="glass rounded-card p-6 border border-white shadow-sm bg-gradient-to-br from-white/40 to-electric-yellow/10">
             <h3 className="font-bold text-deep-black mb-2">Maximize as suas chances</h3>
             <p className="text-sm text-gray-600 mb-4">
-              Vagas com descrição detalhada e faixa salarial visível recebem até <strong>4x mais candidaturas qualificadas</strong>.
+              Vagas com descriÃ§Ã£o detalhada e faixa salarial visÃ­vel recebem atÃ© <strong>4x mais candidaturas qualificadas</strong>.
             </p>
             <div className="w-full h-1 bg-gray-200 rounded-full overflow-hidden">
               <div className="w-3/4 h-full bg-electric-yellow rounded-full"></div>
@@ -184,14 +184,10 @@ export default async function EmpresaDashboard() {
           </div>
 
           <div className="glass rounded-card p-6 border border-white shadow-sm">
-            <h3 className="font-bold text-deep-black mb-4">Acesso Rápido</h3>
+            <h3 className="font-bold text-deep-black mb-4">Acesso RÃ¡pido</h3>
             <div className="space-y-2">
               <Link href="/empresa/perfil" className="w-full text-left px-4 py-3 text-sm font-medium text-gray-700 hover:bg-white rounded-lg transition-colors border border-transparent hover:border-gray-100 flex items-center justify-between">
                 Editar Perfil da Empresa
-                <ChevronRight className="w-4 h-4 text-gray-400" />
-              </Link>
-              <Link href="/empresa/assinatura" className="w-full text-left px-4 py-3 text-sm font-medium text-gray-700 hover:bg-white rounded-lg transition-colors border border-transparent hover:border-gray-100 flex items-center justify-between">
-                Gerir Assinatura e Planos
                 <ChevronRight className="w-4 h-4 text-gray-400" />
               </Link>
             </div>

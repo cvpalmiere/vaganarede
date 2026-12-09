@@ -8,13 +8,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ erro: "Nao autorizado" }, { status: 401 });
   }
 
-  const empresa = await prisma.empresa.findUnique({
-    where: { usuarioId: usuario.id },
-    include: { assinatura: true },
-  });
-  // trava redundante - o layout ja bloqueia sem assinatura ativa, mas a api confirma de novo
-  if (empresa?.assinatura?.status !== "ATIVO") {
-    return NextResponse.json({ erro: "Assinatura inativa" }, { status: 403 });
+  const empresa = await prisma.empresa.findUnique({ where: { usuarioId: usuario.id } });
+  if (!empresa?.aprovado) {
+    return NextResponse.json({ erro: "Cadastro ainda nao aprovado" }, { status: 403 });
   }
 
   const { searchParams } = new URL(request.url);
