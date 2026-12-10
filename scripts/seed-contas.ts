@@ -16,7 +16,10 @@ const supabaseAdmin = createClient(
 async function criarOuPegarUsuarioAuth(email: string, senha: string, tipo: string) {
   const { data: existente } = await supabaseAdmin.auth.admin.listUsers();
   const jaExiste = existente.users.find((u) => u.email === email);
-  if (jaExiste) return jaExiste.id;
+  if (jaExiste) {
+    await supabaseAdmin.auth.admin.updateUserById(jaExiste.id, { app_metadata: { tipo_usuario: tipo } });
+    return jaExiste.id;
+  }
 
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email, password: senha, email_confirm: true, app_metadata: { tipo_usuario: tipo },
@@ -130,3 +133,4 @@ async function main() {
 }
 
 main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());
+
