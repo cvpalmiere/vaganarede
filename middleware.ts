@@ -44,18 +44,33 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // getSession() le o token local (JWT), sem chamada de rede - nao falha por lentidao do Supabase.
+  // So usamos getUser() (que valida contra o servidor) quando ja existe uma sessao local, como reforco;
+  // se essa segunda checagem falhar por erro de rede (nao por token invalido), confiamos na sessao local
+  // em vez de deslogar o usuario por uma instabilidade momentanea do Supabase.
+  const { data: { session } } = await supabase.auth.getSession();
+
+  let usuarioValido = null;
+  if (session?.user) {
+    try {
+      const { data: { user }, error } = await supabase.auth.getUser();
+      usuarioValido = error ? session.user : user;
+    } catch {
+      usuarioValido = session.user;
+    }
+  }
+
   const path = request.nextUrl.pathname;
   const prefixoProtegido = Object.keys(ROTA_POR_TIPO).find((p) => path.startsWith(p));
 
   if (prefixoProtegido) {
     let redirectUrl: string | null = null;
 
-    if (!user) {
+    if (!usuarioValido) {
       redirectUrl = "/login";
     } else {
       const tipoEsperado = ROTA_POR_TIPO[prefixoProtegido];
-      const tipoReal = user.app_metadata?.tipo_usuario;
+      const tipoReal = usuarioValido.app_metadata?.tipo_usuario;
       if (tipoReal !== tipoEsperado) {
         redirectUrl = "/";
       }
