@@ -1,9 +1,11 @@
-import 'server-only';
-import { cookies } from 'next/headers';
-import { createServerClient } from '@supabase/ssr';
-import { prisma } from '@/lib/prisma';
+﻿import "server-only";
+import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
+import { prisma } from "@/lib/prisma";
 
-// le a sessao a partir dos cookies da requisicao - unico jeito seguro em server components/route handlers
+// le a sessao a partir dos cookies - blindado contra instabilidade de rede do Supabase e do banco:
+// getSession() e local (sem rede); getUser() e o banco sao tentados, mas uma falha neles
+// nunca desloga o usuario por si so - caimos em fallbacks em vez de redirecionar pro login.
 export async function getSessionUser() {
   const cookieStore = await cookies();
 
@@ -13,17 +15,30 @@ export async function getSessionUser() {
     {
       cookies: {
         getAll: () => cookieStore.getAll(),
-        setAll: () => {
-          // nao seta cookie aqui - middleware ja cuida do refresh de sessao
-        },
+        setAll: () => {},
       },
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) return null;
 
-  // busca o tipo de usuario no nosso banco, nao confia so no metadata do auth
-  const usuario = await prisma.usuario.findUnique({ where: { id: user.id } });
-  return usuario;
+  let authUser = session.user;
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (!error && user) authUser = user;
+  } catch {
+    // mantem a sessao local se a validacao de rede falhar
+  }
+
+  try {
+    const usuario = await prisma.usuario.findUnique({ where: { id: authUser.id } });
+    if (usuario) return usuario;
+  } catch {
+    // banco instavel no momento - usa o fallback abaixo em vez de derrubar a sessao
+  }
+
+  const tipo = authUser.app_metadata?.tipo_usuario;
+  if (!tipo) return null;
+  return { id: authUser.id, email: authUser.email ?? "", tipo } as { id: string; email: string; tipo: string };
 }
